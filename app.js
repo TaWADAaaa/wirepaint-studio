@@ -14,6 +14,7 @@
     history: [],
     historyIndex: -1,
     dragging: null,
+    resizing: null,
     drawing: null,
   };
 
@@ -61,6 +62,7 @@
       state.activeId = first.id;
     }
     const project = activeProject();
+    state.activeId = project.id;
     state.history = [clone(project.blocks)];
     state.historyIndex = 0;
     renderAll();
@@ -126,7 +128,7 @@
   function blockMarkup(block) {
     const selected = block.id === state.selectedId ? ' selected' : '';
     const style = block.style || 'outline';
-    return `<div class="block ${escapeHtml(block.type)} ${escapeHtml(style)}${selected}" data-id="${block.id}" style="left:${block.x}px;top:${block.y}px;width:${block.w}px;height:${block.h}px"><span class="block-tag">${escapeHtml(block.tag || block.type)}</span><span class="block-label">${escapeHtml(block.name || block.content || 'Untitled block')}</span>${block.type === 'columns' ? '<span class="column-guides"><i></i><i></i><i></i></span>' : ''}${block.type === 'image' ? '<span class="image-cross">＋</span>' : ''}</div>`;
+    return `<div class="block ${escapeHtml(block.type)} ${escapeHtml(style)}${selected}" data-id="${block.id}" style="left:${block.x}px;top:${block.y}px;width:${block.w}px;height:${block.h}px"><span class="block-tag">${escapeHtml(block.tag || block.type)}</span><span class="block-label">${escapeHtml(block.name || block.content || 'Untitled block')}</span>${block.type === 'columns' ? '<span class="column-guides"><i></i><i></i><i></i></span>' : ''}${block.type === 'image' ? '<span class="image-cross">＋</span>' : ''}<span class="handle nw" data-handle="nw"></span><span class="handle ne" data-handle="ne"></span><span class="handle sw" data-handle="sw"></span><span class="handle se" data-handle="se"></span></div>`;
   }
 
   function renderCanvas() {
@@ -139,6 +141,7 @@
         event.stopPropagation();
         selectBlock(element.dataset.id);
       });
+      element.querySelectorAll('.handle').forEach((handle) => handle.addEventListener('pointerdown', onResizePointerDown));
     });
   }
 
@@ -167,6 +170,7 @@
     state.activeId = id;
     state.selectedId = null;
     const project = activeProject();
+    state.activeId = project.id;
     state.history = [clone(project.blocks)];
     state.historyIndex = 0;
     persist();
@@ -193,7 +197,37 @@
     element.setPointerCapture?.(event.pointerId);
   }
 
+  function onResizePointerDown(event) {
+    if (state.tool !== 'select') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const element = event.currentTarget.closest('.block');
+    const block = activeProject().blocks.find((item) => item.id === element?.dataset.id);
+    if (!block) return;
+    selectBlock(block.id);
+    const point = canvasPoint(event);
+    state.resizing = { id: block.id, handle: event.currentTarget.dataset.handle, start: point, original: { x: block.x, y: block.y, w: block.w, h: block.h } };
+    element.setPointerCapture?.(event.pointerId);
+  }
+
   function onPointerMove(event) {
+    if (state.resizing) {
+      const block = activeProject().blocks.find((item) => item.id === state.resizing.id);
+      if (!block) return;
+      const point = canvasPoint(event);
+      const dx = point.x - state.resizing.start.x;
+      const dy = point.y - state.resizing.start.y;
+      const original = state.resizing.original;
+      let x = original.x, y = original.y, w = original.w, h = original.h;
+      if (state.resizing.handle.includes('e')) w = clamp(original.w + dx, 24, 960 - original.x);
+      if (state.resizing.handle.includes('s')) h = clamp(original.h + dy, 24, 620 - original.y);
+      if (state.resizing.handle.includes('w')) { w = clamp(original.w - dx, 24, original.x + original.w); x = original.x + original.w - w; }
+      if (state.resizing.handle.includes('n')) { h = clamp(original.h - dy, 24, original.y + original.h); y = original.y + original.h - h; }
+      Object.assign(block, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+      renderCanvas();
+      renderInspector();
+      return;
+    }
     if (state.dragging) {
       const block = activeProject().blocks.find((item) => item.id === state.dragging.id);
       if (!block) return;
@@ -217,6 +251,10 @@
   }
 
   function onPointerUp() {
+    if (state.resizing) {
+      state.resizing = null;
+      snapshot();
+    }
     if (state.dragging) {
       state.dragging = null;
       snapshot();
@@ -371,11 +409,19 @@
   }
 
   function copyExport() {
-    navigator.clipboard?.writeText($('#exportOutput').value).then(() => toast('Copied to clipboard')).catch(() => {
-      $('#exportOutput').select();
-      document.execCommand('copy');
-      toast('Copied to clipboard');
-    });
+    const value = $('#exportOutput').value;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(value).then(() => toast('Copied to clipboard')).catch(() => fallbackCopy(value));
+    } else {
+      fallbackCopy(value);
+    }
+  }
+
+  function fallbackCopy(value) {
+    $('#exportOutput').focus();
+    $('#exportOutput').select();
+    document.execCommand('copy');
+    toast('Copied to clipboard');
   }
 
   function downloadExport() {
@@ -440,3 +486,4 @@
   bind();
   load();
 })();
+
