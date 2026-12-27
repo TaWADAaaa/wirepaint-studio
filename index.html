@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wirepaint Studio — Website skeletons, made visual</title>
+  <meta name="description" content="A visual wireframe canvas for sketching landing pages and exporting HTML or AI prompts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">w</span><span>wirepaint</span><span class="beta">BETA</span></div>
+      <button class="new-landing" id="newLandingBtn"><span>＋</span> New landing</button>
+      <div class="side-label">Your landings <span id="landingCount">1</span></div>
+      <div class="landing-list" id="landingList"></div>
+      <div class="sidebar-spacer"></div>
+      <div class="tips-card"><div class="tip-icon">✦</div><div><strong>Sketch at the speed of thought</strong><p>Drag to draw. Name every block. Ship the idea.</p></div></div>
+      <div class="side-footer"><span class="status-dot"></span> Saved locally <button class="icon-btn" title="Settings">⚙</button></div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="crumb"><span class="crumb-muted">Landings</span><span class="chevron">/</span><input id="landingName" value="Launch page" aria-label="Landing name" /></div>
+        <div class="top-actions"><span class="save-state" id="saveState">All changes saved</span><button class="ghost-btn" id="exportPromptBtn">Export prompt <span>↗</span></button><button class="primary-btn" id="exportHtmlBtn">Export HTML <span>↓</span></button><button class="more-btn" id="moreBtn">•••</button></div>
+      </header>
+
+      <section class="editor-area">
+        <div class="canvas-toolbar">
+          <div class="tool-group"><button class="tool active" data-tool="select" title="Select (V)"><span class="tool-icon">↖</span><span>Select</span></button><button class="tool" data-tool="frame" title="Frame (F)"><span class="tool-icon">▧</span><span>Frame</span></button><button class="tool" data-tool="text" title="Text (T)"><span class="tool-icon">T</span><span>Text</span></button><button class="tool" data-tool="button" title="Button (B)"><span class="tool-icon">▭</span><span>Button</span></button><button class="tool" data-tool="image" title="Image (I)"><span class="tool-icon">▧</span><span>Image</span></button><button class="tool" data-tool="columns" title="Columns (C)"><span class="tool-icon">▥</span><span>Columns</span></button></div>
+          <div class="toolbar-divider"></div><button class="tool" id="undoBtn" title="Undo"><span class="tool-icon">↶</span></button><button class="tool" id="redoBtn" title="Redo"><span class="tool-icon">↷</span></button>
+          <div class="toolbar-spacer"></div><button class="view-btn" id="gridBtn"><span class="grid-icon">⠿</span> Grid</button><button class="zoom-btn" id="zoomOut">−</button><span class="zoom-level" id="zoomLevel">100%</span><button class="zoom-btn" id="zoomIn">＋</button>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <div class="canvas-ruler ruler-top"><span>0</span><span>240</span><span>480</span><span>720</span><span>960</span></div><div class="canvas-ruler ruler-left"><span>0</span><span>160</span><span>320</span><span>480</span><span>620</span></div>
+          <div class="artboard" id="artboard" aria-label="Landing page canvas" tabindex="0"></div>
+          <div class="canvas-hint" id="canvasHint"><span class="hint-key">F</span> Pick a tool, then drag on the canvas to start sketching</div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="inspector" id="inspector">
+      <div class="inspector-head"><span>Inspector</span><button class="icon-btn" id="closeInspector">×</button></div>
+      <div id="inspectorEmpty" class="inspector-empty"><div class="empty-shape">⌁</div><strong>Select a block</strong><p>Choose an element on the canvas to edit its name, size, and content.</p></div>
+      <div id="inspectorContent" class="inspector-content hidden">
+        <div class="selection-preview" id="selectionPreview"><span class="preview-type">FRAME</span><span class="preview-label">Hero section</span></div>
+        <label class="field-label">Layer name<input id="propName" /></label>
+        <label class="field-label">Content<textarea id="propContent" rows="3" placeholder="Describe this block..."></textarea></label>
+        <div class="field-row"><label class="field-label">X<input id="propX" type="number" /></label><label class="field-label">Y<input id="propY" type="number" /></label></div>
+        <div class="field-row"><label class="field-label">Width<input id="propW" type="number" min="24" /></label><label class="field-label">Height<input id="propH" type="number" min="24" /></label></div>
+        <label class="field-label">Style<select id="propStyle"><option value="outline">Outline</option><option value="filled">Filled</option><option value="soft">Soft fill</option><option value="dark">Dark</option></select></label>
+        <div class="inspector-section"><span class="section-title">Layer</span><div class="layer-actions"><button id="duplicateBtn">Duplicate</button><button id="deleteBtn" class="danger">Delete</button></div></div>
+      </div>
+      <div class="inspector-bottom"><button class="mini-action" id="showStructure">☷ <span>Show structure</span><span>⌘↵</span></button><button class="mini-action" id="clearCanvas">⌫ <span>Clear canvas</span></button></div>
+    </aside>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><span class="modal-kicker" id="modalKicker">EXPORT</span><h2 id="modalTitle">Export</h2></div><button class="icon-btn" id="closeModal">×</button></div><textarea id="exportOutput" spellcheck="false"></textarea><div class="modal-foot"><span id="modalHint">Ready to copy</span><button class="primary-btn" id="copyExport">Copy to clipboard</button><button class="ghost-btn" id="downloadExport">Download .html</button></div></div></div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
